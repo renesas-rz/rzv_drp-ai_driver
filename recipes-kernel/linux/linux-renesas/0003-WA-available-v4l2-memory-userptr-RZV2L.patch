@@ -1,0 +1,28 @@
+diff --git a/drivers/media/common/videobuf2/frame_vector.c b/drivers/media/common/videobuf2/frame_vector.c
+index 41f289c..f4bbfb8 100755
+--- a/drivers/media/common/videobuf2/frame_vector.c
++++ b/drivers/media/common/videobuf2/frame_vector.c
+@@ -56,13 +56,21 @@ int get_vaddr_frames(unsigned long start, unsigned int nr_frames, bool write,
+ 
+ 	ret = pin_user_pages_fast(start, nr_frames, gup_flags,
+ 				  (struct page **)(vec->ptrs));
++#if defined(CONFIG_ARCH_R9A09G011) || defined(CONFIG_ARCH_R9A09G055) || defined(CONFIG_ARCH_R9A07G054)
+ 	vec->got_ref = true;
+ 	vec->is_pfns = false;
+ 	vec->nr_frames = ret;
+-
++#else
++        vec->got_ref = false;
++        vec->is_pfns = true;
++        vec->nr_frames = ret;
++#endif
++#if defined(CONFIG_ARCH_R9A09G011) || defined(CONFIG_ARCH_R9A09G055) || defined(CONFIG_ARCH_R9A07G054)
++	return ret ? ret : -EFAULT;
++#else
+ 	if (likely(ret > 0))
+ 		return ret;
+-
++#endif
+ 	vec->nr_frames = 0;
+ 	return ret ? ret : -EFAULT;
+ }
